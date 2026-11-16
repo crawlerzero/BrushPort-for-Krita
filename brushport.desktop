@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Service
+ServiceTypes=Krita/PythonPlugin
+X-KDE-Library=brushport
+X-Python-2-Compatible=false
+X-Krita-Manual=Manual.html
+Name=BrushPort
+Comment=Import Photoshop, Procreate and Clip Studio Paint brushes into Krita
