@@ -321,14 +321,21 @@ def _png_with_text(png, texts):
 
 
 def build_bundle(set_name, items, author='BrushPort'):
-    """items: list of (kpp bytes, kpp filename, resources). Returns .bundle bytes."""
+    """items: list of (kpp bytes, kpp filename, resources[, extra tags]).
+    Returns .bundle bytes. Every preset is tagged with the set name and
+    'BrushPort'; extra per-preset tags (e.g. category paths like
+    'Walls/Wall_Stone') are added after them. Krita indexes manifest tags
+    into its resource cache and offers them as filter groups in the brush
+    preset docker."""
     buf = io.BytesIO()
     z = zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED)
     z.writestr(zipfile.ZipInfo('mimetype'), 'application/x-krita-resourcebundle', compress_type=zipfile.ZIP_STORED)
     entries = []
     seen = set()
     tag = escape(set_name)
-    for kpp, fname, resources in items:
+    for item in items:
+        kpp, fname, resources = item[0], item[1], item[2]
+        extra_tags = item[3] if len(item) > 3 else []
         for r in resources:
             folder = 'brushes' if r.type == 'brushes' else 'patterns'
             path = '%s/%s' % (folder, r.filename)
@@ -340,9 +347,11 @@ def build_bundle(set_name, items, author='BrushPort'):
                            % (r.type, quoteattr(path), r.md5))
         path = 'paintoppresets/' + fname
         z.writestr(path, kpp)
+        tags = ''.join('<manifest:tag>%s</manifest:tag>' % escape(t)
+                       for t in [set_name, 'BrushPort'] + list(extra_tags))
         entries.append((' <manifest:file-entry manifest:media-type="paintoppresets" manifest:full-path=%s manifest:md5sum="%s">\n'
-                        '  <manifest:tags>\n   <manifest:tag>%s</manifest:tag>\n   <manifest:tag>BrushPort</manifest:tag>\n  </manifest:tags>\n'
-                        ' </manifest:file-entry>') % (quoteattr(path), hashlib.md5(kpp).hexdigest(), tag))
+                        '  <manifest:tags>\n   %s\n  </manifest:tags>\n'
+                        ' </manifest:file-entry>') % (quoteattr(path), hashlib.md5(kpp).hexdigest(), tags))
     manifest = ('<?xml version="1.0" encoding="UTF-8"?>\n<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.2">\n'
                 ' <manifest:file-entry manifest:media-type="application/x-krita-resourcebundle" manifest:full-path="/"/>\n'
                 + '\n'.join(entries) + '\n</manifest:manifest>\n')
