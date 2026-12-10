@@ -31,7 +31,9 @@ TEXMODE = {'Mltp': 0, 'blendSubtraction': 1, 'Drkn': 4, 'Ovrl': 5, 'CDdg': 6, 'C
 
 
 def slug(s, n=40):
-    s = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', ' ', str(s)).strip()
+    # '&' is stripped too: Krita silently skips bundle resources whose zip
+    # entry path contains '&' (verified 5.3.5: 10 presets dropped)
+    s = re.sub(r'[\\/:*?"<>|&\x00-\x1f]+', ' ', str(s)).strip()
     s = re.sub(r'\s+', ' ', s)
     return (s[:n].strip() or 'Brush')
 
